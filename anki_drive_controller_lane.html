@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#10141d">
+<title>Anki DRIVE Controller</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1018;--panel:#171e2a;--panel2:#202a39;--line:#303d50;--text:#f1f5fb;--muted:#9eacc0;--blue:#55a7ff;--green:#35d49a;--red:#ff6574;--amber:#f4bd57}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#172235 0,#0c1018 55%);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+main{max-width:680px;margin:0 auto;padding:18px 15px 34px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.eyebrow{font-size:11px;letter-spacing:.16em;color:var(--blue);font-weight:800}
+h1{font-size:24px;margin:4px 0 0;letter-spacing:-.03em}
+.pill{border:1px solid var(--line);border-radius:99px;padding:7px 10px;color:var(--muted);font-size:12px}
+.card{background:linear-gradient(145deg,#1a2331,#141b26);border:1px solid var(--line);border-radius:18px;padding:16px;margin:13px 0;box-shadow:0 8px 26px #0003}
+.card h2{font-size:15px;margin:0 0 13px}
+.row{display:flex;align-items:center;gap:10px}
+.row>*{min-width:0}
+.space{justify-content:space-between}
+.status{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:13px;margin:12px 0}
+.dot{width:9px;height:9px;border-radius:50%;background:#66758a;box-shadow:0 0 0 4px #66758a22}
+.dot.good{background:var(--green);box-shadow:0 0 0 4px #35d49a22}
+.dot.bad{background:var(--red);box-shadow:0 0 0 4px #ff657422}
+button,select{font:inherit}
+button{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;padding:12px 14px;font-weight:700;min-height:44px;cursor:pointer}
+button:disabled{opacity:.4;cursor:not-allowed}
+.primary{background:linear-gradient(135deg,#2386ed,#1764c3);border-color:#398fe9}
+.danger{background:#4a202b;border-color:#7b3542;color:#ffdce0}
+.secondary{background:#202a39}
+.full{width:100%}
+button:active{transform:scale(.985)}
+.tabs{display:flex;gap:7px;background:#101722;padding:5px;border-radius:13px;margin:14px 0}
+.tab{flex:1;background:transparent;border:0;color:var(--muted);padding:10px 5px;min-height:40px}
+.tab.active{background:#26364b;color:#fff}
+.labelrow{display:flex;justify-content:space-between;align-items:center;margin:13px 0 8px}
+.label{font-size:13px;color:var(--muted)}
+.value{font-weight:800;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--blue);margin:10px 0}
+.presets{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:10px 0}
+.presets button{padding:9px 2px;font-size:12px;min-height:38px}
+select{background:#202a39;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;width:100%}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.switchrow{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid #2a3545;gap:14px}
+.switchrow:first-of-type{border-top:0}
+.switchrow strong{display:block;font-size:14px}
+.switchrow small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.switch{appearance:none;width:48px;height:28px;border-radius:99px;background:#394557;position:relative;flex:none;transition:.15s}
+.switch:before{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;border-radius:50%;background:white;transition:.15s}
+.switch:checked{background:#1878d5}
+.switch:checked:before{transform:translateX(20px)}
+.note{font-size:12px;color:var(--muted);line-height:1.45}
+.log{background:#0a0e15;border:1px solid #273243;border-radius:12px;padding:10px;height:210px;overflow:auto;font:11px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.logline{padding:2px 0;border-bottom:1px solid #ffffff0b}
+.logline .time{color:#718198}
+.logline .tx{color:#8dc4ff}
+.logline .rx{color:#77e0b6}
+.hidden{display:none!important}
+.warn{border-left:3px solid var(--amber);padding:9px 11px;background:#30291c;border-radius:7px;color:#e8d5ad;font-size:12px;line-height:1.4}
+footer{text-align:center;color:#68788e;font-size:11px;padding:12px}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div><div class="eyebrow">ANKI DRIVE LAB</div><h1>Vehicle Controller</h1></div>
+ <div class="pill" id="browserBadge">BLE CHECKING</div>
+</header>
+
+<section class="card">
+ <div class="row space"><h2>Vehicle connection</h2><span class="pill" id="connectionPill">DISCONNECTED</span></div>
+ <div class="status"><span class="dot" id="statusDot"></span><span id="statusText">Not connected. Choose a nearby Anki car.</span></div>
+ <div class="grid2">
+  <button class="primary" id="connectBtn">Connect to car</button>
+  <button class="secondary" id="disconnectBtn" disabled>Disconnect</button>
+ </div>
+ <p class="note" id="deviceName">No vehicle selected.</p>
+</section>
+
+<nav class="tabs">
+ <button class="tab active" data-tab="drive">Drive</button>
+ <button class="tab" data-tab="vehicle">Vehicle</button>
+ <button class="tab" data-tab="diagnostics">Diagnostics</button>
+</nav>
+
+<section id="drivePanel">
+ <div class="card">
+  <h2>Speed control</h2>
+  <div class="labelrow"><span class="label">Requested speed · 0–2,000 mm/s</span><span class="value"><span id="speedValue">100</span> mm/s</span></div>
+  <input id="speedSlider" type="range" min="0" max="2000" step="10" value="100" disabled>
+  <div class="presets">
+   <button data-speed="0" disabled>0</button><button data-speed="250" disabled>250</button><button data-speed="500" disabled>500</button>
+   <button data-speed="750" disabled>750</button><button data-speed="1000" disabled>1,000</button><button data-speed="1250" disabled>1,250</button>
+   <button data-speed="1500" disabled>1,500</button><button data-speed="1750" disabled>1,750</button><button data-speed="2000" disabled>2,000</button>
+  </div>
+  <div class="labelrow"><label class="label" for="accelSelect">Acceleration</label></div>
+  <select id="accelSelect" disabled>
+   <option value="100">100 mm/s² · gentle</option>
+   <option value="250" selected>250 mm/s² · moderate</option>
+   <option value="500">500 mm/s² · brisk</option>
+   <option value="1000">1000 mm/s² · fast</option>
+  </select>
+  <div class="grid2" style="margin-top:13px">
+   <button class="primary" id="setSpeedBtn" disabled>Set speed</button>
+   <button class="danger" id="stopBtn" disabled>STOP</button>
+  </div>
+  <p class="note">The slider adjusts in 10 mm/s increments; quick buttons jump in 250 mm/s intervals. Tap Set speed to transmit the selected target. Increase speed gradually in a clear, controlled area. The requested value is not a measured speed.</p>
+ </div>
+
+ <div class="card">
+  <h2>Lane position</h2>
+  <div class="labelrow">
+   <span class="label">Target offset from track center</span>
+   <span class="value"><span id="laneValue">0</span> mm</span>
+  </div>
+  <input id="laneSlider" type="range" min="-44" max="44" step="1" value="0" disabled>
+  <div class="row space" style="font-size:11px;color:var(--muted);margin-top:-2px">
+   <span>← Far left</span><span>Center</span><span>Far right →</span>
+  </div>
+  <div class="grid2" style="margin-top:12px">
+   <button class="secondary" id="laneCenterBtn" disabled>Return to center</button>
+   <button class="secondary" id="laneCancelBtn" disabled>Cancel lane move</button>
+  </div>
+  <p class="note">Drag the slider to send live lane-position targets. Center is 0 mm; ±44 mm represents approximately one lane-width from center. The car must be moving and able to read the mat. This is a target offset, not a measured position.</p>
+ </div>
+</section>
+
+<section id="vehiclePanel" class="hidden">
+ <div class="card">
+  <h2>Vehicle modes</h2>
+  <div class="switchrow">
+   <div><strong>SDK mode</strong><small>Allows direct SDK commands.</small></div>
+   <input class="switch" type="checkbox" id="sdkToggle" checked disabled>
+  </div>
+  <div class="switchrow">
+   <div><strong>Localization override</strong><small>SDK mode flag; does not guarantee track recovery is disabled.</small></div>
+   <input class="switch" type="checkbox" id="overrideToggle" disabled>
+  </div>
+  <p class="note">Changing either setting while connected sends the updated SDK-mode command immediately. Override is only sent as an SDK-mode flag.</p>
+ </div>
+ <div class="card">
+  <h2>Vehicle information</h2>
+  <div class="row space"><span class="label">BLE service</span><span class="note">Anki DRIVE</span></div>
+  <div class="row space" style="margin-top:9px"><span class="label">Battery request</span><button id="batteryBtn" disabled>Read voltage</button></div>
+  <p class="note" id="batteryValue">No battery reading yet.</p>
+ </div>
+</section>
+
+<section id="diagnosticsPanel" class="hidden">
+ <div class="card">
+  <div class="row space"><h2>BLE message log</h2><button id="clearLogBtn">Clear</button></div>
+  <div class="log" id="logBox"><div class="logline">Waiting for connection…</div></div>
+  <p class="note">TX = sent to car. RX = received from car. Raw hexadecimal is shown without spaces.</p>
+ </div>
+</section>
+
+<div class="warn">Safety: this is an experimental controller for a restored toy vehicle. Use a clear test area, keep the car lifted for initial command tests, and keep STOP accessible. A lost Bluetooth connection cannot guarantee a stop command reaches the car.</div>
+<footer>Personal controller · BLE commands are sent locally from this device</footer>
+</main>
+<script>
+(() => {
+"use strict";
+const SERVICE = "be15beef-6186-407e-8381-0bd89c4d8df4";
+const RX_UUID = "be15bee0-6186-407e-8381-0bd89c4d8df4";
+const TX_UUID = "be15bee1-6186-407e-8381-0bd89c4d8df4";
+let device = null, server = null, tx = null, rx = null, connected = false;
+const $ = id => document.getElementById(id);
+const logBox = $("logBox");
+function log(kind, message) {
+ const d = document.createElement("div"); d.className = "logline";
+ const t = new Date().toLocaleTimeString();
+ d.innerHTML = `<span class="time">${t}</span> <span class="${kind.toLowerCase()}">${kind}</span> ${escapeHtml(message)}`;
+ logBox.appendChild(d); logBox.scrollTop = logBox.scrollHeight;
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function setStatus(text, state="") {
+ $("statusText").textContent=text;
+ $("statusDot").className="dot"+(state?" "+state:"");
+ $("connectionPill").textContent=connected?"CONNECTED":"DISCONNECTED";
+}
+function uiConnected(on) {
+ connected=on;
+ $("connectBtn").disabled=on;
+ $("disconnectBtn").disabled=!on;
+ ["speedSlider","accelSelect","setSpeedBtn","stopBtn","sdkToggle","overrideToggle","batteryBtn","laneSlider","laneCenterBtn","laneCancelBtn"].forEach(id=>$(id).disabled=!on);
+ document.querySelectorAll("[data-speed]").forEach(b=>b.disabled=!on);
+ $("connectionPill").textContent=on?"CONNECTED":"DISCONNECTED";
+ $("connectionPill").style.color=on?"#77e0b6":"#9eacc0";
+}
+function bytesToHex(bytes){return Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("").toUpperCase();}
+async function send(bytes, label) {
+ if(!connected || !tx) throw new Error("Not connected to a vehicle.");
+ const data = new Uint8Array(bytes);
+ if (tx.writeValueWithResponse) await tx.writeValueWithResponse(data);
+ else if (tx.writeValue) await tx.writeValue(data);
+ else await tx.writeValueWithoutResponse(data);
+ log("TX", `${label}: ${bytesToHex(data)}`);
+}
+function sdkPacket(enabled, override) {
+ return enabled ? [0x03,0x90,0x01,override?0x01:0x00] : [0x03,0x90,0x00,0x00];
+}
+function int16le(n){const v=(n<0?0x10000+n:n)&0xffff;return [v&255,(v>>8)&255];}
+async function applySdkMode() {
+ const enabled=$("sdkToggle").checked, override=$("overrideToggle").checked;
+ await send(sdkPacket(enabled,override), enabled ? `SDK mode ON (localization override ${override?"ON":"OFF"})` : "SDK mode OFF");
+}
+async function setSpeed(speed) {
+ const accel=Number($("accelSelect").value);
+ const packet=[0x06,0x24,...int16le(speed),...int16le(accel),0x01];
+ await send(packet,`Set speed ${speed} mm/s, acceleration ${accel} mm/s²`);
+}
+function float32leBytes(value) {
+ const buffer=new ArrayBuffer(4);
+ new DataView(buffer).setFloat32(0,value,true);
+ return Array.from(new Uint8Array(buffer));
+}
+async function setOffset(offsetMm) {
+ // 0x2C tells the car its current lateral offset; this is state synchronization,
+ // not the physical lane-change command.
+ await send([0x05,0x2c,...float32leBytes(offsetMm)],`Set current offset reference ${offsetMm} mm`);
+}
+async function changeLane(offsetMm) {
+ // 0x25: horizontal speed, horizontal acceleration, target offset, hop intent, tag.
+ // Conservative defaults; the target offset is relative to the road center.
+ const packet=[0x0b,0x25,0x2c,0x01,0x2c,0x01,...float32leBytes(offsetMm),0x00,0x00];
+ await send(packet,`Lane target ${offsetMm} mm from center`);
+}
+async function cancelLaneChange() {
+ await send([0x01,0x26],"Cancel lane change");
+}
+async function stopCar() {
+ // Zero requested speed; acceleration 1000 mm/s², respect road-speed limits.
+ const packet=[0x06,0x24,...int16le(0),...int16le(1000),0x01];
+ await send(packet,"STOP (requested speed 0)");
+}
+let laneSendTimer=null;
+let laneSendBusy=false;
+let pendingLaneTarget=null;
+function queueLaneTarget(value) {
+ pendingLaneTarget=Number(value);
+ if(laneSendTimer) return;
+ laneSendTimer=setTimeout(async()=>{
+  laneSendTimer=null;
+  if(!connected || pendingLaneTarget===null) return;
+  if(laneSendBusy) { queueLaneTarget(pendingLaneTarget); return; }
+  const target=pendingLaneTarget;
+  pendingLaneTarget=null;
+  laneSendBusy=true;
+  try { await changeLane(target); }
+  catch(e) { log("RX",`Lane command error: ${e.message}`); }
+  finally {
+   laneSendBusy=false;
+   if(pendingLaneTarget!==null) queueLaneTarget(pendingLaneTarget);
+  }
+ },120);
+}
+function updateLaneSlider(value, sendNow=true) {
+ const n=Number(value);
+ $("laneSlider").value=n;
+ $("laneValue").textContent=n>0?`+${n}`:String(n);
+ if(sendNow && connected) queueLaneTarget(n);
+}
+function onNotification(event) {
+ const value=event.target.value;
+ const bytes=new Uint8Array(value.buffer,value.byteOffset,value.byteLength);
+ const hex=bytesToHex(bytes);
+ log("RX",hex);
+ if(bytes.length>=4 && bytes[1]===0x1b) {
+   const mv=bytes[2] | (bytes[3]<<8);
+   $("batteryValue").textContent=`Reported battery voltage: ${mv} mV (${(mv/1000).toFixed(3)} V)`;
+ }
+}
+async function disconnect(manual=false) {
+ try { if(server && server.connected) server.disconnect(); } catch(e){}
+ tx=null;rx=null;server=null;
+ uiConnected(false);
+ setStatus(manual?"Disconnected by user.":"Vehicle disconnected.", "bad");
+ log("RX","GATT disconnected.");
+}
+async function connect() {
+ if(!navigator.bluetooth || !navigator.bluetooth.requestDevice) {
+  setStatus("Web Bluetooth is unavailable in this browser. Open this HTTPS page in Bluefy.", "bad");
+  log("RX","navigator.bluetooth.requestDevice is unavailable.");
+  return;
+ }
+ try {
+  $("connectBtn").disabled=true;
+  setStatus("Choose your Anki car in the Bluetooth picker…");
+  const picked=await navigator.bluetooth.requestDevice({
+   filters:[{services:[SERVICE]}],
+   optionalServices:[SERVICE]
+  });
+  device=picked;
+  $("deviceName").textContent=`Selected: ${device.name || "Anki vehicle"}`;
+  device.addEventListener("gattserverdisconnected",()=>disconnect(false));
+  setStatus("Connecting to "+(device.name||"vehicle")+"…");
+  server=await device.gatt.connect();
+  const service=await server.getPrimaryService(SERVICE);
+  rx=await service.getCharacteristic(RX_UUID);
+  tx=await service.getCharacteristic(TX_UUID);
+  await rx.startNotifications();
+  rx.addEventListener("characteristicvaluechanged",onNotification);
+  uiConnected(true);
+  setStatus("Connected. Notifications are active.", "good");
+  log("RX",`Connected to ${device.name||"Anki vehicle"}; notifications enabled.`);
+  // Apply the selected SDK mode state immediately after connection.
+  await applySdkMode();
+  // Establish the slider's center reference. The car's lane estimate can otherwise
+  // be undefined after connection, causing lane commands to be ignored.
+  await setOffset(0);
+ } catch(err) {
+  log("RX",`Connection error: ${err.name||"Error"} — ${err.message||err}`);
+  setStatus(`Connection failed: ${err.message||err}`, "bad");
+  uiConnected(false);
+  if(server && server.connected) server.disconnect();
+ }
+}
+$("connectBtn").addEventListener("click",connect);
+$("disconnectBtn").addEventListener("click",()=>disconnect(true));
+$("speedSlider").addEventListener("input",e=>$("speedValue").textContent=e.target.value);
+document.querySelectorAll("[data-speed]").forEach(b=>b.addEventListener("click",()=>{
+ $("speedSlider").value=b.dataset.speed;$("speedValue").textContent=b.dataset.speed;
+}));
+$("setSpeedBtn").addEventListener("click",async()=>{
+ try{await setSpeed(Number($("speedSlider").value));}catch(e){log("RX",`Command error: ${e.message}`);}
+});
+$("laneSlider").addEventListener("input",e=>updateLaneSlider(e.target.value,true));
+$("laneCenterBtn").addEventListener("click",()=>{
+ updateLaneSlider(0,true);
+});
+$("laneCancelBtn").addEventListener("click",async()=>{
+ try { if(laneSendTimer){clearTimeout(laneSendTimer);laneSendTimer=null;} pendingLaneTarget=null; await cancelLaneChange(); }
+ catch(e){log("RX",`Lane cancel error: ${e.message}`);}
+});
+$("stopBtn").addEventListener("click",async()=>{
+ try{await stopCar();$("speedSlider").value=0;$("speedValue").textContent="0";}catch(e){log("RX",`Stop error: ${e.message}`);}
+});
+$("sdkToggle").addEventListener("change",async()=>{
+ try{await applySdkMode();}catch(e){log("RX",`SDK mode error: ${e.message}`);}
+});
+$("overrideToggle").addEventListener("change",async()=>{
+ if(!$("sdkToggle").checked){
+  $("overrideToggle").checked=false;
+  log("RX","Enable SDK mode before selecting localization override.");
+  return;
+ }
+ try{await applySdkMode();}catch(e){log("RX",`Override error: ${e.message}`);}
+});
+$("batteryBtn").addEventListener("click",async()=>{
+ try{await send([0x01,0x1a],"Battery voltage request");}catch(e){log("RX",`Battery request error: ${e.message}`);}
+});
+$("clearLogBtn").addEventListener("click",()=>{logBox.innerHTML="";});
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{
+ document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t===b));
+ ["drive","vehicle","diagnostics"].forEach(name=>$(`${name}Panel`).classList.toggle("hidden",name!==b.dataset.tab));
+}));
+if(navigator.bluetooth && navigator.bluetooth.requestDevice) {
+ $("browserBadge").textContent="BLE AVAILABLE";
+ $("browserBadge").style.color="#77e0b6";
+} else {
+ $("browserBadge").textContent="OPEN IN BLUEFY";
+ $("browserBadge").style.color="#f4bd57";
+}
+window.addEventListener("beforeunload",()=>{try{if(server&&server.connected)server.disconnect();}catch(e){}});
+})();
+</script>
+</body>
+</html>
